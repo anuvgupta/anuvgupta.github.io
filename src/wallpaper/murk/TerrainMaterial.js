@@ -6,9 +6,14 @@
 // snow and debug paths are left out: these hills are all turf.)
 import * as THREE from 'three';
 import { GROUND_GLSL } from './ground.js';
-import { TERRAIN_HEIGHT_GLSL, PEAKS, VIEW } from '../terrain.js';
+import { TERRAIN_HEIGHT_GLSL, PEAKS, VIEW, GRASS_REACH } from '../terrain.js';
 
 const f1 = (v) => v.toFixed(1);
+// The turf under the blades: a slightly deeper green than the blades' own
+// colour (less red and blue, so a touch darker too), so what shows between
+// them reads as the sward's depth. (Past the blades' reach the turf stands
+// in for them, as it was.)
+const TURF_DEEPEN = 'vec3( 0.88, 0.96, 0.84 )';
 const PEAKS_GLSL = PEAKS.map(([F, R, h, w]) => `vec4( ${f1(F)}, ${f1(R)}, ${f1(h)}, ${f1(w)} )`).join(', ');
 
 export function createTerrainMaterial({ noise, heightMap }) {
@@ -127,6 +132,7 @@ export function createTerrainMaterial({ noise, heightMap }) {
           float sweep = texture( uNoise, vWPos.xz * 0.0035 + 0.53 ).r * 0.7 + texture( uNoise, vWPos.xz * 0.011 + 0.2 ).g * 0.3;
           vec3 lush = mix( vec3( 0.085, 0.30, 0.014 ), vec3( 0.15, 0.46, 0.022 ), smoothstep( 0.3, 0.7, sweep ) );
           ground = mix( ground, lush, smoothstep( 40.0, 150.0, vd ) * 0.85 * uLush );
+          ground *= mix( vec3( 1.0 ), ${TURF_DEEPEN}, carpet * ( 1.0 - smoothstep( ${f1(GRASS_REACH * 0.85)}, ${f1(GRASS_REACH)}, vd ) ) );
           // Indigo, like far mountains in a clear midday haze, darker in the
           // forest and gullies.
           float rangeK = smoothstep( 700.0, 1200.0, vd ) * 0.9 * uLush;
