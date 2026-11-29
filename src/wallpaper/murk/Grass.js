@@ -45,14 +45,11 @@ const MIN_BLADE_PX = 1.6;
 const BLADE_W = 0.02;
 // ...but at exactly that count the wide blades left gaps on the far hill,
 // bare turf showing between them in patches (narrow blades had spread the
-// same gaps evenly, a pixel at a time). So, easing in over FAR_FILL_FROM..
-// FAR_FILL_TO metres, the far hill gets FAR_FILL times as many blades
-// (single triangles out there), each FAR_GROW times as wide and as tall:
-// together about twice the cover, which closes most of the gaps. Wider
-// and taller cost no geometry; blades alone, three times as many (what
-// it takes to close them all), cost frames.
-const FAR_FILL = 1.5;
-const FAR_GROW = 1.15;
+// same gaps evenly, a pixel at a time). So the far hill gets FAR_FILL
+// times as many blades, easing in over FAR_FILL_FROM..FAR_FILL_TO metres
+// (single triangles out there). More blades only: making them wider or
+// taller fills as well for free, but coarsens the hill.
+const FAR_FILL = 2.25;
 const FAR_FILL_FROM = 30;
 const FAR_FILL_TO = 80;
 // The hill's skyline as seen from the (fixed) viewpoint: the highest ground
@@ -348,7 +345,6 @@ export class Grass {
           // many on the far hill, so no turf shows between them.
           float widen = max( inversesqrt( keep ), uPixelAngle * dist * ${MIN_BLADE_PX.toFixed(2)} / ${BLADE_W.toFixed(3)} );
           float farFill = smoothstep( ${FAR_FILL_FROM.toFixed(1)}, ${FAR_FILL_TO.toFixed(1)}, dist );
-          float farGrow = mix( 1.0, ${FAR_GROW.toFixed(2)}, farFill );
           keep = min( 1.0, sqrt( keep ) / widen * ( 1.0 + ${(FAR_FILL - 1).toFixed(2)} * farFill ) );
           float thin = clamp( ( keep - aBlade.z ) / ( 0.3 * keep ), 0.0, 1.0 );
           float fade = 1.0 - smoothstep( uRadius * 0.85, uRadius, dist );
@@ -398,7 +394,7 @@ export class Grass {
           // height: shrinking every blade with the density left a band of
           // short green stubble past the tall grass, a green fringe on the dirt.
           float present = step( fract( tr * 5.17 + 0.71 ) * 0.98 + 0.01, density );
-          float bladeH = ( 0.42 + 0.22 * tr + 0.14 * br ) * tall * mix( 0.75, 1.0, density ) * present * thin * fade * farGrow;
+          float bladeH = ( 0.42 + 0.22 * tr + 0.14 * br ) * tall * mix( 0.75, 1.0, density ) * present * thin * fade;
           // Far off, no tip rises more than SKY_MARGIN above the hill's
           // skyline (Grass.computeHorizon), so the crest stays a clean edge.
           {
@@ -409,7 +405,7 @@ export class Grass {
             float capH = max( 0.0, tan( sky + ${SKY_MARGIN} ) * rr - dv.y );
             bladeH = mix( bladeH, min( bladeH, capH ), smoothstep( 40.0, 80.0, dist ) );
           }
-          float bladeW = ( 0.016 + 0.008 * br2 ) * widen * farGrow * uPixelWiden * step( 0.02, bladeH );
+          float bladeW = ( 0.016 + 0.008 * br2 ) * widen * uPixelWiden * step( 0.02, bladeH );
 
           // Tuft lean: shared direction, per-blade spread; some blades stand, some lie over.
           float tuftYaw = tr * 6.2832 + ( br - 0.5 ) * 2.4;
