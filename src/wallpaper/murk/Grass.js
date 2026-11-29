@@ -48,8 +48,10 @@ const BLADE_W = 0.02;
 // same gaps evenly, a pixel at a time). So the far hill gets FAR_FILL
 // times as many blades, easing in over FAR_FILL_FROM..FAR_FILL_TO metres
 // (single triangles out there). More blades only: making them wider or
-// taller fills as well for free, but coarsens the hill.
-const FAR_FILL = 2.25;
+// taller fills as well for free, but coarsens the hill. No more than
+// this: the turf under them is the blades' colour now (turf.js), so what
+// gaps remain don't read as bare ground, and more blades only cost time.
+const FAR_FILL = 1.7;
 const FAR_FILL_FROM = 30;
 const FAR_FILL_TO = 80;
 // The hill's skyline as seen from the (fixed) viewpoint: the highest ground
