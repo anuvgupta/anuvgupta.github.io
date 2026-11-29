@@ -43,6 +43,18 @@ const BLADES_PER_TUFT = 5;
 // BLADE_W is a blade's usual base width in metres.
 const MIN_BLADE_PX = 1.6;
 const BLADE_W = 0.02;
+// ...but at exactly that count the wide blades left gaps on the far hill,
+// bare turf showing between them in patches (narrow blades had spread the
+// same gaps evenly, a pixel at a time). So, easing in over FAR_FILL_FROM..
+// FAR_FILL_TO metres, the far hill gets FAR_FILL times as many blades
+// (single triangles out there), each FAR_GROW times as wide and as tall:
+// together about twice the cover, which closes most of the gaps. Wider
+// and taller cost no geometry; blades alone, three times as many (what
+// it takes to close them all), cost frames.
+const FAR_FILL = 1.5;
+const FAR_GROW = 1.15;
+const FAR_FILL_FROM = 30;
+const FAR_FILL_TO = 80;
 // The hill's skyline as seen from the (fixed) viewpoint: the highest ground
 // angle in each direction, out past the grass's reach. Far blades are
 // capped so their tips rise at most SKY_MARGIN radians above it, so the
@@ -176,7 +188,8 @@ export class Grass {
     const k = this.fullRadius / d;
     const keep = Math.max(this.keepFloor, k * k * Math.sqrt(k));
     const widen = Math.max(1 / Math.sqrt(keep), (this.uniforms.uPixelAngle.value * d * MIN_BLADE_PX) / BLADE_W);
-    return Math.min(keep, Math.sqrt(keep) / widen);
+    const t = Math.min(1, Math.max(0, (d - FAR_FILL_FROM) / (FAR_FILL_TO - FAR_FILL_FROM)));
+    return Math.min(1, (Math.sqrt(keep) / widen) * (1 + (FAR_FILL - 1) * t * t * (3 - 2 * t)));
   }
 
   countFor(f) {
@@ -261,7 +274,10 @@ export class Grass {
       mesh.visible = true;
       // Draw enough blades for the nearest point of the tile; the shader thins
       // each blade by its own distance, so density is continuous across tiles.
-      mesh.count = Math.max(1, this.countFor(this.keep(Math.max(0, d - 2)) * 1.05));
+      // (Where the far hill fills in, the share kept can rise with distance
+      // across a tile, so its far side is checked too.)
+      const most = Math.max(this.keep(Math.max(0, d - 2)), this.keep(d + TILE * 0.75), this.keep(d + TILE * 1.5));
+      mesh.count = Math.max(1, this.countFor(most * 1.05));
       mesh.geometry = d < this.fullRadius * 1.3 ? this.geometries[0] : d < this.fullRadius * 4 ? this.geometries[1] : this.geometries[2];
     }
   }
@@ -328,9 +344,12 @@ export class Grass {
           // Widened where they're thinnest, so the middle distance stays
           // covered without drawing more blades; and far off, never narrower
           // than ${MIN_BLADE_PX} pixels, with fewer of them to match (the same
-          // share of ground covered, sqrt( keep )).
+          // share of ground covered, sqrt( keep )), then FAR_FILL times as
+          // many on the far hill, so no turf shows between them.
           float widen = max( inversesqrt( keep ), uPixelAngle * dist * ${MIN_BLADE_PX.toFixed(2)} / ${BLADE_W.toFixed(3)} );
-          keep = min( keep, sqrt( keep ) / widen );
+          float farFill = smoothstep( ${FAR_FILL_FROM.toFixed(1)}, ${FAR_FILL_TO.toFixed(1)}, dist );
+          float farGrow = mix( 1.0, ${FAR_GROW.toFixed(2)}, farFill );
+          keep = min( 1.0, sqrt( keep ) / widen * ( 1.0 + ${(FAR_FILL - 1).toFixed(2)} * farFill ) );
           float thin = clamp( ( keep - aBlade.z ) / ( 0.3 * keep ), 0.0, 1.0 );
           float fade = 1.0 - smoothstep( uRadius * 0.85, uRadius, dist );
 
@@ -379,7 +398,7 @@ export class Grass {
           // height: shrinking every blade with the density left a band of
           // short green stubble past the tall grass, a green fringe on the dirt.
           float present = step( fract( tr * 5.17 + 0.71 ) * 0.98 + 0.01, density );
-          float bladeH = ( 0.42 + 0.22 * tr + 0.14 * br ) * tall * mix( 0.75, 1.0, density ) * present * thin * fade;
+          float bladeH = ( 0.42 + 0.22 * tr + 0.14 * br ) * tall * mix( 0.75, 1.0, density ) * present * thin * fade * farGrow;
           // Far off, no tip rises more than SKY_MARGIN above the hill's
           // skyline (Grass.computeHorizon), so the crest stays a clean edge.
           {
@@ -390,7 +409,7 @@ export class Grass {
             float capH = max( 0.0, tan( sky + ${SKY_MARGIN} ) * rr - dv.y );
             bladeH = mix( bladeH, min( bladeH, capH ), smoothstep( 40.0, 80.0, dist ) );
           }
-          float bladeW = ( 0.016 + 0.008 * br2 ) * widen * uPixelWiden * step( 0.02, bladeH );
+          float bladeW = ( 0.016 + 0.008 * br2 ) * widen * farGrow * uPixelWiden * step( 0.02, bladeH );
 
           // Tuft lean: shared direction, per-blade spread; some blades stand, some lie over.
           float tuftYaw = tr * 6.2832 + ( br - 0.5 ) * 2.4;
