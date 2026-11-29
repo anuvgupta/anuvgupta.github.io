@@ -20,6 +20,10 @@ const TURF_OUT = [350, 600];
 // of it you see: set so this layer alone comes out the blade-covered
 // hill's colour (within about 5% from sunrise to night, a shade darker).
 const BLADE_AVERAGE = 0.94;
+// How much of this layer lies over the terrain's own turf. Short of all of
+// it, so the ground keeps some of its own colour (the sky's light on it)
+// and sits between the two.
+const TURF_COVER = 0.7;
 
 export function createTurf({ geometry, terrain, noise, wind, sun }) {
   const material = new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false });
@@ -90,7 +94,7 @@ export function createTurf({ geometry, terrain, noise, wind, sun }) {
         }
         diffuseColor.rgb = col;
         diffuseColor.a = smoothstep( ${TURF_IN[0].toFixed(1)}, ${TURF_IN[1].toFixed(1)}, vd )
-          * ( 1.0 - smoothstep( ${TURF_OUT[0].toFixed(1)}, ${TURF_OUT[1].toFixed(1)}, vd ) ) * grows;
+          * ( 1.0 - smoothstep( ${TURF_OUT[0].toFixed(1)}, ${TURF_OUT[1].toFixed(1)}, vd ) ) * grows * ${TURF_COVER.toFixed(2)};
         if ( diffuseColor.a < 0.002 ) discard;`
       )
       .replace(
