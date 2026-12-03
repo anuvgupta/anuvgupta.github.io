@@ -54,6 +54,16 @@ const BLADE_W = 0.02;
 const FAR_FILL = 1.7;
 const FAR_FILL_FROM = 30;
 const FAR_FILL_TO = 80;
+// Blade shapes by distance, in multiples of the full-detail radius: three
+// rows and a point close by, two past SHAPE_MID, a single triangle past
+// SHAPE_FAR. A whole tile changes shape at once, so over the stretch from
+// SHAPE_EASE to SHAPE_FAR each blade eases into the triangle beforehand
+// (its rows slide down to its root, a flower's head going with them):
+// without that the change showed as a line across the meadow along the
+// tiles' edges, slimmer blades and no flowers beyond it.
+const SHAPE_MID = 1.3;
+const SHAPE_FAR = 4;
+const SHAPE_EASE = 3;
 // The hill's skyline as seen from the (fixed) viewpoint: the highest ground
 // angle in each direction, out past the grass's reach. Far blades are
 // capped so their tips rise at most SKY_MARGIN radians above it, so the
@@ -277,7 +287,7 @@ export class Grass {
       // across a tile, so its far side is checked too.)
       const most = Math.max(this.keep(Math.max(0, d - 2)), this.keep(d + TILE * 0.75), this.keep(d + TILE * 1.5));
       mesh.count = Math.max(1, this.countFor(most * 1.05));
-      mesh.geometry = d < this.fullRadius * 1.3 ? this.geometries[0] : d < this.fullRadius * 4 ? this.geometries[1] : this.geometries[2];
+      mesh.geometry = d < this.fullRadius * SHAPE_MID ? this.geometries[0] : d < this.fullRadius * SHAPE_FAR ? this.geometries[1] : this.geometries[2];
     }
   }
 
@@ -451,7 +461,11 @@ export class Grass {
           float keepLen = 1.0;
 
           // Blade curve: p(t) = root + up * t * H * (1 - c t^2) + bend * t^2 * H
-          float hy0 = position.y;
+          // Toward the single-triangle tiles the rows below the point slide
+          // down to the root, so the blade is that triangle before its tile
+          // changes shape (SHAPE_EASE..SHAPE_FAR).
+          float taper = smoothstep( uFullRadius * ${SHAPE_EASE.toFixed(1)}, uFullRadius * ${SHAPE_FAR.toFixed(1)}, dist );
+          float hy0 = position.y < 0.99 ? position.y * ( 1.0 - taper ) : 1.0;
           float curl = 0.12 + 0.3 * blen;
           vec3 up = vec3( 0.0, 1.0, 0.0 );
           vec3 bend3 = vec3( bend.x, 0.0, bend.y );
@@ -472,7 +486,7 @@ export class Grass {
         )
         .replace(
           '#include <begin_vertex>',
-          `float hy = position.y;
+          `float hy = hy0;
           // Width tapers to a rounded tip.
           // Width: nearly constant, tapering only near the tip.
           float wprof = 1.0 - smoothstep( 0.55, 1.0, hy ) * 0.9;
