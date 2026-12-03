@@ -87,7 +87,11 @@
     {
       "name": "Presence-Based LED Light Strips",
       "year": 2026,
-      "description": "Hallway LED strips that follow you as you walk: LD2450 mmWave radar sensors publish targets over MQTT, a fusion service tracks each person along the hallway, and WLED strips light up where they are. Ambient light controls and occupancy show up in Home Assistant."
+      "description": "Hallway LED strips that follow you as you walk: LD2450 mmWave radar sensors publish targets over MQTT, a fusion service tracks each person along the hallway, and WLED strips light up where they are. Ambient light controls and occupancy show up in Home Assistant.",
+      "screenshots": [
+        { "src": "content/projects/presence-led-walk.mp4", "alt": "Walking down the dark hallway at night as the LED strips light up around each step, then into the living room" },
+        { "src": "content/projects/presence-led-hallway.mp4", "alt": "The hallway lit purple by the LED strips at night, then dimming back down" }
+      ]
     },
     {
       "name": "Sound Design AI – Talk to Your Synthesizer",
