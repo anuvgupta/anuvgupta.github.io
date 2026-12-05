@@ -1212,12 +1212,6 @@ html.window-dragging * {
   aspect-ratio: auto;
 }
 
-/* A pair of videos (tall phone clips) sits side by side, even in a narrow card, instead of stacking into a very
-   tall one. */
-.project-shots:has(> :first-child video):has(> :nth-child(2) video) {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
 .project-links,
 .dialog-buttons {
   display: flex;
