@@ -1094,14 +1094,17 @@ html.window-dragging * {
 
 /* Projects (styled after the XP Explorer task pane) */
 
-/* Cards flow into two columns, three when the window is maximized, and one in a narrow window. Each card keeps
-   its own height (a masonry layout), so a card without a screenshot isn't stretched to match its neighbour. */
+/* Cards sit in two columns, three when the window is maximized, and one in a narrow window. Each card keeps its
+   own height (a masonry layout), so a card without a screenshot isn't stretched to match its neighbour. The
+   masonry script places each card, in order, at the top of whichever column is shortest so far, by giving it a
+   row span of its height in 1px rows; without the script the cards flow down CSS columns instead. */
 .projects-page {
   container: projects / inline-size;
 }
 
 .project-grid {
-  columns: 2;
+  --cols: 2;
+  columns: var(--cols);
   column-gap: 14px;
   margin-top: 16px;
 }
@@ -1111,20 +1114,32 @@ html.window-dragging * {
   break-inside: avoid;
 }
 
+.project-grid.masonry {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-auto-rows: 1px;
+  grid-auto-flow: row dense;
+  align-items: start;
+}
+
+.project-grid.masonry > .project {
+  margin-bottom: 0;
+}
+
 .window.maximized .project-grid {
-  columns: 3;
+  --cols: 3;
 }
 
 @container projects (max-width: 760px) {
   .window.maximized .project-grid {
-    columns: 2;
+    --cols: 2;
   }
 }
 
 @container projects (max-width: 480px) {
   .project-grid,
   .window.maximized .project-grid {
-    columns: 1;
+    --cols: 1;
   }
 }
 
