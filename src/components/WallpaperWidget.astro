@@ -1,5 +1,6 @@
 ---
 import { SUNRISE, SUNSET, NOON } from '../wallpaper/sun.js';
+import { PIXEL_LEVELS } from '../wallpaper/pixels.js';
 
 // Marks along the 24-hour slider, at the hours the sky actually turns.
 const pct = (h: number) => `${((h / 24) * 100).toFixed(2)}%`;
@@ -39,6 +40,18 @@ const marks = [
         <span>Follow my clock</span>
         <input id="wp-live" class="xp-switch" type="checkbox" role="switch" autocomplete="off" checked />
       </label>
+    </fieldset>
+    <fieldset id="wp-pixels-group" class="wp-pixels-row">
+      <span id="wp-pixels-label">Pixelation</span>
+      <div id="wp-pixels" class="wp-segments" role="radiogroup" aria-labelledby="wp-pixels-label" title="Press P to cycle">
+        {
+          PIXEL_LEVELS.map((level, i) => (
+            <button class="wp-segment" type="button" role="radio" data-level={i} aria-checked={i === 0 ? 'true' : 'false'}>
+              {level.name}
+            </button>
+          ))
+        }
+      </div>
     </fieldset>
     <label class="wp-switch-row wp-enabled-row">
       <span>Show wallpaper</span>

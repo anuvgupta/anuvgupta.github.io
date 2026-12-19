@@ -21,7 +21,10 @@ import { Dust } from './murk/Dust.js';
 import { createNoiseTexture } from './murk/noiseTexture.js';
 import { createTerrainMaterial } from './murk/TerrainMaterial.js';
 import { createTurf } from './turf.js';
+import { PixelatePass } from './murk/PixelatePass.js';
+import { TemporalPass } from './murk/TemporalPass.js';
 import { settings, QUALITY, DEFAULT_QUALITY, PRESET_ORDER, rememberQuality, ADAPT_LADDER, loadAdapt, rememberAdapt } from './murk/settings.js';
+import { PIXEL_LEVELS } from './pixels.js';
 
 
 // Loading stages: name, weight (share of the load time) — as murk3d's Game.
@@ -65,15 +68,17 @@ const dayNumber = () => {
 };
 
 class Wallpaper {
-  constructor(container) {
+  constructor(container, pixelLevel = 0) {
     this.container = container;
+    this.pixelLevel = PIXEL_LEVELS[pixelLevel] ? pixelLevel : 0;
     // No canvas MSAA: the scene is drawn into the composer's own multisampled
     // target and only a full-screen quad reaches the canvas. Low power keeps
     // laptops with two GPUs on the integrated one.
     const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'low-power' });
     this.fullRatio = Math.min(window.devicePixelRatio, settings.pixelRatio);
     this.baseRatio = this.fullRatio;
-    renderer.setPixelRatio(this.baseRatio);
+    renderer.setPixelRatio(this.effectiveRatio());
+    renderer.domElement.style.imageRendering = PIXEL_LEVELS[this.pixelLevel].px ? 'pixelated' : 'auto';
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -188,7 +193,47 @@ class Wallpaper {
       // High threshold: only the sun and bright cloud edges bloom.
       this.composer.addPass(new UnrealBloomPass(size, 0.25, 0.6, 4.0));
     }
+    // The pixelated modes: 2×2 box filter down to the pixel grid, then frame
+    // blending to steady it. Both idle when pixels are off.
+    this.pixelate = new PixelatePass();
+    this.composer.addPass(this.pixelate);
+    this.temporal = new TemporalPass();
+    this.composer.addPass(this.temporal);
     this.composer.addPass(new OutputPass());
+    this.applyPixelTuning();
+  }
+
+  // What else changes with the pixel level: the wind animates in steps, blades
+  // broaden to hold their pixels, and frames blend so a pixel is slow to flip.
+  // (murk3d's Game.applyPixelTuning.)
+  applyPixelTuning() {
+    const L = this.pixelLevel;
+    if (this.wind) this.wind.stepHz = [0, 18, 12][L];
+    if (this.grass) this.grass.uniforms.uPixelWiden.value = [1, 1.8, 2.6][L];
+    if (this.pixelate) this.pixelate.enabled = L > 0;
+    if (this.temporal) {
+      this.temporal.weight = [0, 0.42, 0.55][L];
+      this.temporal.enabled = L > 0;
+      this.temporal.fresh = true;
+    }
+  }
+
+  // Device pixels per CSS pixel: the adaptive ratio, or twice the pixel grid
+  // when pixelated (the pixelate pass averages each 2×2 block down to one).
+  effectiveRatio() {
+    const px = PIXEL_LEVELS[this.pixelLevel].px;
+    return px ? 2 / px : this.baseRatio;
+  }
+
+  // Pixelation level: 0 is the plain image, higher is chunkier.
+  setPixelLevel(i) {
+    i = Math.max(0, Math.min(PIXEL_LEVELS.length - 1, i | 0));
+    if (i === this.pixelLevel) return;
+    this.pixelLevel = i;
+    this.applyResolution();
+    this.applyPixelTuning();
+    // Resizing wiped the canvas: draw at the new size straight away.
+    if (this.raf && !this.isHidden()) this.composer.render();
   }
 
   // Everything that animates. (murk3d's Game.updateWorld, for this scene.)
@@ -221,6 +266,9 @@ class Wallpaper {
       last = now;
       // Nothing to draw while a window covers the whole desktop.
       if (this.isHidden()) return;
+      // A held scene redraws rarely, and a blend would leave a ghost of the
+      // last sky behind for seconds: no frame blending then.
+      this.temporal.enabled = this.pixelLevel > 0 && !this.reducedMotion.matches;
       if (this.reducedMotion.matches) {
         // Reduced motion: the scene holds still (no wind, drift or twinkle),
         // redrawn now and then so the sky still follows the hour.
@@ -334,8 +382,10 @@ class Wallpaper {
   }
 
   applyResolution() {
-    this.renderer.setPixelRatio(this.baseRatio);
-    if (this.composer) this.composer.setPixelRatio(this.baseRatio);
+    const ratio = this.effectiveRatio();
+    this.renderer.setPixelRatio(ratio);
+    this.renderer.domElement.style.imageRendering = PIXEL_LEVELS[this.pixelLevel].px ? 'pixelated' : 'auto';
+    if (this.composer) this.composer.setPixelRatio(ratio);
     this.onResize();
   }
 
@@ -360,8 +410,8 @@ class Wallpaper {
 
 // Builds the world into `container`, reporting progress (0..1) as it goes, and
 // starts it running. Resolves with controls once the first frame is drawn.
-export async function startWallpaper(container, { onProgress, isHidden } = {}) {
-  const wp = new Wallpaper(container);
+export async function startWallpaper(container, { onProgress, isHidden, pixels } = {}) {
+  const wp = new Wallpaper(container, pixels);
   if (isHidden) wp.isHidden = isHidden;
   await wp.init(onProgress);
   wp.start();
@@ -369,5 +419,8 @@ export async function startWallpaper(container, { onProgress, isHidden } = {}) {
     // Hours 0..24, or null to follow the real clock.
     setTime: (h) => wp.setTime(h),
     getTime: () => wp.manualHours ?? hoursNow(),
+    // Pixelation level: an index into PIXEL_LEVELS (0 is off).
+    setPixels: (i) => wp.setPixelLevel(i),
+    getPixels: () => wp.pixelLevel,
   };
 }

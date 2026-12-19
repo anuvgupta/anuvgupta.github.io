@@ -740,8 +740,24 @@ html.ui-98,
   outline-color: #000;
 }
 
-.ui-98 .wp-enabled-row {
+.ui-98 .wp-enabled-row,
+.ui-98 .wp-pixels-row {
   border-top-color: var(--face-shadow);
+}
+
+/* Pixelation buttons: raised grey, the chosen one pressed in. */
+.ui-98 .wp-segment {
+  margin-left: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--xp-face);
+  box-shadow: var(--raised);
+}
+
+.ui-98 .wp-segment[aria-checked="true"] {
+  color: #000;
+  background: #fff;
+  box-shadow: var(--sunken);
 }
 
 /* ------------------------------------------------------------------ Taskbar */

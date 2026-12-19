@@ -374,6 +374,64 @@ html:not(.js) .window[hidden]:target {
   cursor: default;
 }
 
+/* Pixelation: a label and a row of joined buttons, one pressed in. */
+.wp-pixels-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  margin: 8px 0 0;
+  padding: 7px 0 0;
+  border: 0;
+  border-top: 1px solid #c5c2b2;
+  box-shadow: inset 0 1px #fff;
+}
+
+.wp-pixels-row:disabled {
+  opacity: 0.5;
+}
+
+.wp-segments {
+  display: flex;
+}
+
+.wp-segment {
+  margin: 0 0 0 -1px;
+  padding: 1px 7px 2px;
+  border: 1px solid #7f9db9;
+  color: #000;
+  font: inherit;
+  background: linear-gradient(180deg, #fff, #ecebe6 85%, #d6d0c5);
+  cursor: pointer;
+}
+
+.wp-segment:first-child {
+  margin-left: 0;
+  border-radius: 3px 0 0 3px;
+}
+
+.wp-segment:last-child {
+  border-radius: 0 3px 3px 0;
+}
+
+.wp-segment[aria-checked="true"] {
+  position: relative; /* its blue outline over its neighbours' */
+  border-color: #3f5fbf;
+  color: #fff;
+  background: linear-gradient(180deg, #5574d8, #7d9be8);
+}
+
+.wp-segment:focus-visible {
+  position: relative;
+  outline: 1px dotted #000;
+  outline-offset: 1px;
+}
+
+.wp-pixels-row:disabled .wp-segment {
+  cursor: default;
+}
+
 /* The wallpaper's own switch sits apart from the time-of-day controls. */
 .wp-enabled-row {
   margin-top: 8px;

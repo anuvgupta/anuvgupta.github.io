@@ -264,7 +264,12 @@ class Cover {
 
 // ---------------------------------------------------------------- the widget
 
-type WallpaperApi = { setTime: (h: number | null) => void; getTime: () => number };
+type WallpaperApi = {
+  setTime: (h: number | null) => void;
+  getTime: () => number;
+  setPixels: (level: number) => void;
+  getPixels: () => number;
+};
 
 function phaseName(h: number) {
   if (h < SUNRISE - 1 || h >= SUNSET + 1.5) return 'Night';
@@ -289,6 +294,18 @@ function savedEnabled() {
   }
 }
 
+// Pixelation is off until asked for, then remembered.
+const PIXELS_KEY = 'wallpaper.pixels';
+
+function savedPixels() {
+  try {
+    const i = parseInt(localStorage.getItem(PIXELS_KEY) ?? '0', 10);
+    return Number.isInteger(i) && i >= 0 ? i : 0;
+  } catch {
+    return 0;
+  }
+}
+
 /**
  * The options widget. It shows once the scene is running, or straight away
  * when the wallpaper is switched off (so it can be switched back on). The
@@ -301,6 +318,9 @@ class Widget {
   live = document.getElementById('wp-live') as HTMLInputElement;
   timeGroup = document.getElementById('wp-time-group') as HTMLFieldSetElement;
   enabled = document.getElementById('wp-enabled') as HTMLInputElement;
+  pixelsGroup = document.getElementById('wp-pixels-group') as HTMLFieldSetElement;
+  pixelButtons = [...document.querySelectorAll<HTMLButtonElement>('#wp-pixels .wp-segment')];
+  pixels = Math.min(savedPixels(), this.pixelButtons.length - 1);
   trayIcon = document.getElementById('tray-wallpaper') as HTMLButtonElement;
   api: WallpaperApi | null = null;
   available = false; // there's something to offer (shown in place or as the tray icon)
@@ -335,8 +355,35 @@ class Widget {
       } catch {}
       onToggle(this.enabled.checked);
     });
+    this.setupPixels();
     this.setupCollapse();
     this.setupTray();
+  }
+
+  // Pixelation: Off / Mild / Strong, from the buttons or by pressing P anywhere but a text box.
+  setupPixels() {
+    this.showPixels();
+    for (const b of this.pixelButtons) b.addEventListener('click', () => this.setPixels(Number(b.dataset.level)));
+    document.addEventListener('keydown', (e) => {
+      if (e.code !== 'KeyP' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest?.('input:not([type=range]):not([type=checkbox]), textarea, select, [contenteditable]')) return;
+      if (this.pixelsGroup.disabled) return; // the wallpaper is off or still loading
+      this.setPixels((this.pixels + 1) % this.pixelButtons.length);
+    });
+  }
+
+  setPixels(level: number) {
+    this.pixels = level;
+    try {
+      localStorage.setItem(PIXELS_KEY, String(level));
+    } catch {}
+    this.api?.setPixels(level);
+    this.showPixels();
+  }
+
+  showPixels() {
+    this.pixelButtons.forEach((b, i) => b.setAttribute('aria-checked', String(i === this.pixels)));
   }
 
   // A sun in the system tray shows and hides it; the X also minimizes it there. Remembered for next time.
@@ -412,6 +459,7 @@ class Widget {
     this.enabled.checked = on;
     this.enabled.disabled = loading;
     this.timeGroup.disabled = !on || !this.api;
+    this.pixelsGroup.disabled = !on || !this.api;
     this.show();
     this.available = true;
     this.place();
@@ -449,6 +497,7 @@ async function load() {
       onProgress: (f: number) => loader.setProgress(0.2 + 0.8 * f),
       // Nothing to draw while it's switched off or a window covers the whole desktop.
       isHidden: () => !on || !!document.querySelector('.window.maximized:not([hidden])'),
+      pixels: widget.pixels,
     });
     await new Promise<void>((resolve) => loader.finish(resolve));
     loader.close();
