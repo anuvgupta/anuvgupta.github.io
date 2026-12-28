@@ -1528,7 +1528,7 @@ html.window-dragging * {
   z-index: -1;
   color: transparent;
   text-shadow: none;
-  -webkit-text-stroke: var(--outline) rgba(0, 0, 0, 0.09);
+  -webkit-text-stroke: var(--outline) rgba(0, 0, 0, 0.055);
 }
 
 .banner-page h1 {
