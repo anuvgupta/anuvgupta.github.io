@@ -1,0 +1,89 @@
+---
+// The whole desktop: wallpaper, icons, a window per page, Start menu and taskbar. Each page of the
+// site (src/pages) renders one, with its own set of pages.
+import '../styles/xp.css';
+import '../styles/win98.css';
+import { site, type Page } from '../site';
+import { UI_DAY_START, UI_DAY_END } from '../theme';
+import win98Font from '@fontsource/win95fa/files/win95fa-latin-400-normal.woff2?url';
+import AboutPage from './AboutPage.astro';
+import DesktopIcon from './DesktopIcon.astro';
+import LoaderWindow from './LoaderWindow.astro';
+import ProjectsPage from './ProjectsPage.astro';
+import ResumePage from './ResumePage.astro';
+import StartMenu from './StartMenu.astro';
+import Taskbar from './Taskbar.astro';
+import Window from './Window.astro';
+import WallpaperWidget from './WallpaperWidget.astro';
+
+interface Props {
+  /** Desktop icons, windows and Start menu entries, in this order. */
+  pages: Page[];
+  /** The page whose window is open at first, if any. */
+  openOnLoad?: string | null;
+  /** The browser tab's title; the site's by default. */
+  title?: string;
+}
+const { pages, openOnLoad = null, title = site.title } = Astro.props;
+const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site).href;
+---
+
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    {site.description && <meta name="description" content={site.description} />}
+    {canonical && <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    {site.description && <meta property="og:description" content={site.description} />}
+    {canonical && <meta property="og:url" content={canonical} />}
+    <meta name="twitter:card" content="summary" />
+    <meta name="theme-color" content="#245edb" />
+    <link rel="icon" href="/img/icons/terminal.svg" type="image/svg+xml" />
+    <!-- Windows 98's pixel font (W95FA, a SIL OFL recreation of MS Sans Serif). Preloaded and blocking,
+         so text never flashes in a fallback font first. -->
+    <link rel="preload" href={win98Font} as="font" type="font/woff2" crossorigin />
+    <style is:inline set:html={`@font-face{font-family:"W95FA";src:url(${win98Font}) format("woff2");font-display:block}`} />
+    <!-- Marks the page as scripted before it paints, so the static wallpaper never flashes before the live one. -->
+    <script is:inline>document.documentElement.classList.add('js');</script>
+    <!-- Windows 98 at night, set before first paint (scripts/ui-theme.ts keeps it current). -->
+    <script is:inline define:vars={{ start: UI_DAY_START, end: UI_DAY_END }}>
+      const now = new Date();
+      const h = now.getHours() + now.getMinutes() / 60;
+      if (h < start || h >= end) document.documentElement.classList.add('ui-98');
+    </script>
+  </head>
+  <body data-open={openOnLoad ?? ''}>
+    <div id="wallpaper" class="wallpaper" aria-hidden="true"></div>
+    <main id="desktop" class="desktop" aria-label="Desktop">
+      <WallpaperWidget />
+      <div id="desktop-icons" class="desktop-icons" role="list">
+        {pages.map((p) => <DesktopIcon page={p} />)}
+      </div>
+      {
+        pages.map((p) => (
+          <Window page={p} open={p.id === openOnLoad}>
+            {p.type === 'projects' && <ProjectsPage page={p} projects={site.projects} sections={site.sections} />}
+            {p.type === 'resume' && <ResumePage />}
+            {p.type === 'about' && <AboutPage site={site} />}
+          </Window>
+        ))
+      }
+      <LoaderWindow />
+    </main>
+    <StartMenu site={site} pages={pages} />
+    <Taskbar pages={pages} openId={openOnLoad} />
+    <script>
+      import '../scripts/ui-theme';
+      import '../scripts/desktop';
+      import '../scripts/masonry';
+      import '../scripts/wallpaper-boot';
+      import '../scripts/starfield';
+      import '../scripts/shine';
+    </script>
+  </body>
+</html>

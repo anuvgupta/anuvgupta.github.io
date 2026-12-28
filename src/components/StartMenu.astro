@@ -1,14 +1,15 @@
 ---
-import type { Site } from '../site';
+import type { Page, Site } from '../site';
 import { PAGE_TYPES, USER_PICTURE } from '../theme';
 
 interface Props {
   site: Site;
+  pages: Page[];
 }
-const { site } = Astro.props;
+const { site, pages } = Astro.props;
 
 // Text each Start menu entry matches when searching, beyond its title.
-function searchText(page: Site['pages'][number]) {
+function searchText(page: Page) {
   const extra =
     page.type === 'projects'
       ? site.projects.map((p) => `${p.name} ${p.description ?? ''}`)
@@ -32,7 +33,7 @@ function searchText(page: Site['pages'][number]) {
     <div class="sm-sep"></div>
     <ul id="start-list" class="sm-list" role="list">
       {
-        site.pages.map((p) => (
+        pages.map((p) => (
           <li data-search={searchText(p)}>
             <button type="button" class="sm-item" data-page={p.id}>
               <img src={PAGE_TYPES[p.type].icon} alt="" width="32" height="32" />
