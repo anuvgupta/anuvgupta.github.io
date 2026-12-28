@@ -1,0 +1,20 @@
+---
+// Channel art for the Clankyard YouTube channel: the desktop with a Banner window open in place of Resume,
+// set up to be screenshotted at 16:9. The clock is held at 4:20 PM so it looks the same whenever that is.
+import Desktop from '../components/Desktop.astro';
+import { site, type Page } from '../site';
+
+if (!site.banner) throw new Error('site.json needs "banner": { "title": … } for the /clankyard page');
+const banner: Page = { id: 'banner', type: 'banner', title: 'Banner', subtitle: 'Channel art' };
+const pages = [...site.pages.filter((p) => p.type !== 'resume'), banner];
+const minimized = pages.filter((p) => p.type === 'projects').map((p) => p.id);
+---
+
+<Desktop
+  pages={pages}
+  openOnLoad={banner.id}
+  minimized={minimized}
+  title={site.banner.title}
+  clockHour={16 + 20 / 60}
+  wallpaperOptions="tray"
+/>

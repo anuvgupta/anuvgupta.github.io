@@ -1,6 +1,6 @@
 ---
 import type { Page } from '../site';
-import { PAGE_TYPES } from '../theme';
+import { BANNER_RECT, PAGE_TYPES } from '../theme';
 
 interface Props {
   page: Page;
@@ -11,9 +11,14 @@ const { icon, fit, address: hasAddress, maximize: canMaximize, starfield } = PAG
 const titleId = `win-title-${page.id}`;
 // Explorer-style folder path: each page is a folder under the home folder (the desktop).
 const path = `~/${page.id}`;
+// The banner window's place on the page, until the script takes over (bannerGeom in desktop.ts).
+const pct = (share: number) => (share * 100).toFixed(3);
+const { left, top, width, height } = BANNER_RECT;
+const style =
+  page.type === 'banner' ? `left:${pct(left)}vw;top:${pct(top)}vh;width:${pct(width)}vw;height:${pct(height)}vh` : undefined;
 ---
 
-<section class:list={["window", { "window-fit": fit }]} id={page.id} data-page={page.id} role="dialog" aria-labelledby={titleId} hidden={!open}>
+<section class:list={["window", { "window-fit": fit }]} id={page.id} data-page={page.id} data-type={page.type} style={style} role="dialog" aria-labelledby={titleId} hidden={!open}>
   <div class="title-bar">
     <img class="title-icon" src={icon} alt="" draggable="false" />
     <span class="title-text" id={titleId}>{page.title}</span>

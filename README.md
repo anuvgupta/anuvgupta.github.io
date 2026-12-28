@@ -45,6 +45,10 @@ Everything goes in `site.json`:
 
 The build checks `site.json` and fails with a pointer to the exact field for a typo'd key, a URL that isn't `https://`, a missing image, a duplicate page id and so on, so a broken manifest never deploys.
 
+## Channel banner
+
+`/clankyard` is the same desktop set up as YouTube channel art: a Banner window (text from `banner` in `site.json`) sits inside the part of a 16:9 image that YouTube shows on every device, the clock is held at 4:20 PM, and the wallpaper options start in the tray. Open it in a Chromium browser at a 16:9 window size and screenshot the page.
+
 ## Running locally
 
 Needs Node 22.23.4 or newer.

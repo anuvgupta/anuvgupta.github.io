@@ -15,7 +15,9 @@ function searchText(page: Page) {
       ? site.projects.map((p) => `${p.name} ${p.description ?? ''}`)
       : page.type === 'about'
         ? [site.name, site.title, site.tagline ?? '', ...site.links.map((l) => l.label)]
-        : ['cv'];
+        : page.type === 'banner'
+          ? [site.banner?.title ?? '', site.banner?.subtitle ?? '', 'youtube channel']
+          : ['cv'];
   return [page.title, page.subtitle ?? '', ...extra].join(' ').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 ---

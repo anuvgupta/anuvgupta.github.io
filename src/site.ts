@@ -117,6 +117,8 @@ const siteSchema = z
     links: z.array(link).default([]),
     openOnLoad: z.string().nullable().optional(),
     pages: z.array(page).min(1, 'Add at least one page'),
+    // The channel banner at /clankyard: the channel's name and the line under it.
+    banner: z.strictObject({ title: z.string().min(1), subtitle: z.string().optional() }).optional(),
     projects: z.array(project).default([]),
     // Optional tabs for the Projects page; without them it lists every project.
     sections: z.array(section).optional(),

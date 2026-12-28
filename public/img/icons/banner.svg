@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f86e8"/>
+      <stop offset="1" stop-color="#bfe0fb"/>
+    </linearGradient>
+    <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7fd04a"/>
+      <stop offset="1" stop-color="#2f8f2b"/>
+    </linearGradient>
+    <linearGradient id="frame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#d7e4f8"/>
+    </linearGradient>
+    <clipPath id="view">
+      <rect x="6" y="13" width="36" height="22" rx="1"/>
+    </clipPath>
+  </defs>
+  <rect x="3.5" y="10.5" width="41" height="27" rx="3" fill="url(#frame)" stroke="#4a72bb"/>
+  <g clip-path="url(#view)">
+    <rect x="6" y="13" width="36" height="22" fill="url(#sky)"/>
+    <ellipse cx="34" cy="18.5" rx="5" ry="1.8" fill="#fff" opacity=".9"/>
+    <ellipse cx="18" cy="40" rx="26" ry="12" fill="url(#hill)"/>
+  </g>
+  <rect x="6.5" y="13.5" width="35" height="21" rx="1" fill="none" stroke="#9db4dc"/>
+  <rect x="13" y="19" width="22" height="6" rx="1.5" fill="#fff" stroke="#4a72bb"/>
+  <path d="M16 22h16" stroke="#2c6fdc" stroke-width="2" stroke-linecap="round"/>
+</svg>

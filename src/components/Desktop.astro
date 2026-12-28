@@ -7,6 +7,7 @@ import { site, type Page } from '../site';
 import { UI_DAY_START, UI_DAY_END } from '../theme';
 import win98Font from '@fontsource/win95fa/files/win95fa-latin-400-normal.woff2?url';
 import AboutPage from './AboutPage.astro';
+import BannerPage from './BannerPage.astro';
 import DesktopIcon from './DesktopIcon.astro';
 import LoaderWindow from './LoaderWindow.astro';
 import ProjectsPage from './ProjectsPage.astro';
@@ -76,6 +77,7 @@ const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site).href;
             {p.type === 'projects' && <ProjectsPage page={p} projects={site.projects} sections={site.sections} />}
             {p.type === 'resume' && <ResumePage />}
             {p.type === 'about' && <AboutPage site={site} />}
+            {p.type === 'banner' && site.banner && <BannerPage banner={site.banner} />}
           </Window>
         ))
       }

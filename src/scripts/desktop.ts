@@ -7,6 +7,7 @@
  */
 
 import { now } from '../clock';
+import { BANNER_RECT } from '../theme';
 import { isFront, nextZ } from './zorder';
 
 type Geom = { left: number; top: number; width: number; height: number };
@@ -23,6 +24,8 @@ type Win = {
   maximized: boolean;
   /** Sized by its content: the script places it but never sets its width or height. */
   fit: boolean;
+  /** The banner window: placed and sized by bannerGeom, whatever else is open. */
+  banner: boolean;
   geom: Geom | null;
 };
 
@@ -61,9 +64,22 @@ function frontWin(except: Win): Win | null {
   return top;
 }
 
+// The banner window sits inside the middle of the page that YouTube shows on every device once a 16:9
+// screenshot of the page is uploaded as channel art. It's a share of the page's size, so it fits at any size.
+function bannerGeom(): Geom {
+  const d = desktopEl.getBoundingClientRect();
+  return {
+    left: Math.round(innerWidth * BANNER_RECT.left - d.left),
+    top: Math.round(innerHeight * BANNER_RECT.top - d.top),
+    width: Math.round(innerWidth * BANNER_RECT.width),
+    height: Math.round(innerHeight * BANNER_RECT.height),
+  };
+}
+
 // A new window opens centred on the desktop, or, with another page window open, down and to the right
 // of the front one; up and to the left if that would run off the desktop.
 function defaultGeom(win: Win): Geom {
+  if (win.banner) return bannerGeom();
   const { w: dw, h: dh } = desktopSize();
   let width: number;
   let height: number;
@@ -294,6 +310,7 @@ for (const el of $$('.window[data-page]', desktopEl)) {
     minimized: false,
     maximized: false,
     fit: el.classList.contains('window-fit'),
+    banner: el.dataset.type === 'banner',
     geom: null,
   };
   wins.set(id, win);
@@ -580,7 +597,13 @@ document.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('resize', () => {
-  for (const w of wins.values()) fitToDesktop(w);
+  for (const w of wins.values()) {
+    // The banner window follows the page's size, so it's in place for a screenshot at any size.
+    if (w.banner && w.open) {
+      w.geom = bannerGeom();
+      applyGeom(w);
+    } else fitToDesktop(w);
+  }
 });
 
 window.addEventListener('hashchange', () => {
@@ -618,7 +641,7 @@ if (initial && wins.has(hashId) && hashId !== initial.id) {
   closeWin(initial);
 }
 if (initial?.open) {
-  initial.geom = measureGeom(initial.el);
+  initial.geom = initial.banner ? bannerGeom() : measureGeom(initial.el);
   applyGeom(initial);
   focusWin(initial.id);
 }
