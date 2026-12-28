@@ -21,16 +21,22 @@ interface Props {
   pages: Page[];
   /** The page whose window is open at first, if any. */
   openOnLoad?: string | null;
+  /** Pages that start open but minimized to the taskbar. */
+  minimized?: string[];
   /** The browser tab's title; the site's by default. */
   title?: string;
+  /** Locks the clock (taskbar, wallpaper, day or night UI) to this hour of the day, e.g. 16.5 for 4:30 PM. */
+  clockHour?: number;
+  /** 'tray' starts the wallpaper options minimized to the system tray on every visit. */
+  wallpaperOptions?: 'tray';
 }
-const { pages, openOnLoad = null, title = site.title } = Astro.props;
+const { pages, openOnLoad = null, minimized = [], title = site.title, clockHour, wallpaperOptions } = Astro.props;
 const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site).href;
 ---
 
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-clock-hour={clockHour} data-wallpaper-options={wallpaperOptions}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -51,13 +57,13 @@ const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site).href;
     <!-- Marks the page as scripted before it paints, so the static wallpaper never flashes before the live one. -->
     <script is:inline>document.documentElement.classList.add('js');</script>
     <!-- Windows 98 at night, set before first paint (scripts/ui-theme.ts keeps it current). -->
-    <script is:inline define:vars={{ start: UI_DAY_START, end: UI_DAY_END }}>
+    <script is:inline define:vars={{ start: UI_DAY_START, end: UI_DAY_END, locked: clockHour ?? null }}>
       const now = new Date();
-      const h = now.getHours() + now.getMinutes() / 60;
+      const h = locked ?? now.getHours() + now.getMinutes() / 60;
       if (h < start || h >= end) document.documentElement.classList.add('ui-98');
     </script>
   </head>
-  <body data-open={openOnLoad ?? ''}>
+  <body data-open={openOnLoad ?? ''} data-minimized={minimized.join(' ')}>
     <div id="wallpaper" class="wallpaper" aria-hidden="true"></div>
     <main id="desktop" class="desktop" aria-label="Desktop">
       <WallpaperWidget />
@@ -76,7 +82,7 @@ const canonical = Astro.site && new URL(Astro.url.pathname, Astro.site).href;
       <LoaderWindow />
     </main>
     <StartMenu site={site} pages={pages} />
-    <Taskbar pages={pages} openId={openOnLoad} />
+    <Taskbar pages={pages} openId={openOnLoad} minimized={minimized} />
     <script>
       import '../scripts/ui-theme';
       import '../scripts/desktop';

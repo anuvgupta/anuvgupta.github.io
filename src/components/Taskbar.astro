@@ -5,8 +5,10 @@ import { PAGE_TYPES } from '../theme';
 interface Props {
   pages: Page[];
   openId?: string | null;
+  /** Pages that start minimized: their buttons show, unpressed. */
+  minimized?: string[];
 }
-const { pages, openId } = Astro.props;
+const { pages, openId, minimized = [] } = Astro.props;
 ---
 
 <footer class="taskbar">
@@ -20,7 +22,7 @@ const { pages, openId } = Astro.props;
           data-page={p.id}
           aria-pressed={p.id === openId ? 'true' : 'false'}
           title={p.title}
-          hidden={p.id !== openId}
+          hidden={p.id !== openId && !minimized.includes(p.id)}
         >
           <img src={PAGE_TYPES[p.type].icon} alt="" width="16" height="16" />
           <span>{p.title}</span>

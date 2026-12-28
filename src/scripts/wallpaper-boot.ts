@@ -386,11 +386,15 @@ class Widget {
     this.pixelButtons.forEach((b, i) => b.setAttribute('aria-checked', String(i === this.pixels)));
   }
 
-  // A sun in the system tray shows and hides it; the X also minimizes it there. Remembered for next time.
+  // A sun in the system tray shows and hides it; the X also minimizes it there. Remembered for next time,
+  // except on a page that always starts it in the tray (Desktop.astro's wallpaperOptions).
+  alwaysStartsInTray = root.dataset.wallpaperOptions === 'tray';
   setupTray() {
-    try {
-      this.inTray = localStorage.getItem('wallpaper.widgetInTray') === 'true';
-    } catch {}
+    if (this.alwaysStartsInTray) this.inTray = true;
+    else
+      try {
+        this.inTray = localStorage.getItem('wallpaper.widgetInTray') === 'true';
+      } catch {}
     document.getElementById('wp-close')!.addEventListener('click', (e) => {
       e.stopPropagation(); // not a click on the title bar, which collapses it
       this.setInTray(true);
@@ -401,9 +405,10 @@ class Widget {
 
   setInTray(inTray: boolean) {
     this.inTray = inTray;
-    try {
-      localStorage.setItem('wallpaper.widgetInTray', String(inTray));
-    } catch {}
+    if (!this.alwaysStartsInTray)
+      try {
+        localStorage.setItem('wallpaper.widgetInTray', String(inTray));
+      } catch {}
     this.place();
   }
 

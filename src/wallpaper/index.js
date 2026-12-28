@@ -25,6 +25,7 @@ import { PixelatePass } from './murk/PixelatePass.js';
 import { TemporalPass } from './murk/TemporalPass.js';
 import { settings, QUALITY, DEFAULT_QUALITY, PRESET_ORDER, rememberQuality, ADAPT_LADDER, loadAdapt, rememberAdapt } from './murk/settings.js';
 import { PIXEL_LEVELS } from './pixels.js';
+import { now } from '../clock';
 
 
 // Loading stages: name, weight (share of the load time) — as murk3d's Game.
@@ -58,7 +59,7 @@ function nextTask() {
 const FPS_CAP = 30;
 
 const hoursNow = () => {
-  const d = new Date();
+  const d = now();
   return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
 };
 // Whole days since the epoch, local time: each real night keeps its own clouds.

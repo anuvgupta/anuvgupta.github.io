@@ -6,6 +6,7 @@
  * shows and hides it.
  */
 
+import { now } from '../clock';
 import { isFront, nextZ } from './zorder';
 
 type Geom = { left: number; top: number; width: number; height: number };
@@ -590,10 +591,10 @@ window.addEventListener('hashchange', () => {
 // Taskbar clock
 const clockEl = $<HTMLTimeElement>('#clock')!;
 function tick() {
-  const now = new Date();
-  clockEl.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  clockEl.dateTime = now.toISOString();
-  clockEl.title = now.toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  const d = now();
+  clockEl.textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  clockEl.dateTime = d.toISOString();
+  clockEl.title = d.toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 }
 tick();
 setInterval(tick, 10_000);
@@ -603,6 +604,16 @@ setInterval(tick, 10_000);
 // The build renders the openOnLoad window already open. A #page link opens that page instead.
 const hashId = location.hash.slice(1);
 const initial = [...wins.values()].find((w) => w.open);
+// Pages the build lists as minimized start that way: open, in the taskbar ahead of the open window's button.
+for (const id of (document.body.dataset.minimized ?? '').split(' ')) {
+  const win = wins.get(id);
+  if (!win || win.open) continue;
+  win.open = true;
+  win.minimized = true;
+  win.task.hidden = false;
+  win.task.style.order = String(++taskOrder);
+}
+if (initial) initial.task.style.order = String(++taskOrder);
 if (initial && wins.has(hashId) && hashId !== initial.id) {
   closeWin(initial);
 }

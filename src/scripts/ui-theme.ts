@@ -3,14 +3,15 @@
  * The page's inline head script sets the class before first paint; this keeps it current. It
  * follows the local clock, or the wallpaper's time of day while that is set by hand.
  */
+import { now } from '../clock';
 import { UI_DAY_START, UI_DAY_END } from '../theme';
 
 const root = document.documentElement;
 let shownHour: number | null = null; // the wallpaper's hand-set time, or null to follow the clock
 
 function apply() {
-  const now = new Date();
-  const h = shownHour ?? now.getHours() + now.getMinutes() / 60;
+  const d = now();
+  const h = shownHour ?? d.getHours() + d.getMinutes() / 60;
   root.classList.toggle('ui-98', h < UI_DAY_START || h >= UI_DAY_END);
 }
 
