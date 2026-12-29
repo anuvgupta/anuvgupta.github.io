@@ -1508,9 +1508,9 @@ html.window-dragging * {
   opacity: 0.3;
 }
 
-/* Both lines are smooth type, unlike the rest of the desktop: a blackletter name (Grenze Gotisch) over a
-   pixel-font line (Silkscreen), each sized to span most of the pane. A soft shadow keeps them readable
-   over bright sky. */
+/* Both lines are pixel fonts of their own, drawn smooth unlike the rest of the desktop: the name in
+   Jersey 25 over a line in Silkscreen, each sized to span most of the pane. A soft shadow keeps them
+   readable over bright sky. */
 .banner-page :is(h1, p) {
   position: relative;
   z-index: 1;
@@ -1537,12 +1537,8 @@ html.window-dragging * {
 
 .banner-page h1 {
   --outline: 0.05em;
-  font-family: "Grenze Gotisch", serif;
-  font-weight: 700;
-  font-size: min(59cqh, 19.7cqw);
-  /* A little taller than drawn, growing up from the baseline so the line under it stays put. */
-  transform: scaleY(1.07);
-  transform-origin: 50% 100%;
+  font-family: "Jersey 25", var(--ui-font);
+  font-size: min(58cqh, 19.37cqw);
 }
 
 .banner-page p {
