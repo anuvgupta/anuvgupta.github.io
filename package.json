@@ -8,6 +8,8 @@
     "preview": "astro preview"
   },
   "dependencies": {
+    "@fontsource/grenze-gotisch": "^6.0.1",
+    "@fontsource/silkscreen": "^6.0.0",
     "@fontsource/win95fa": "^5.3.0",
     "astro": "^7.4.13",
     "three": "^0.186.1"
